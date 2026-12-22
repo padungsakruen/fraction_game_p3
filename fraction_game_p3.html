@@ -70,6 +70,48 @@
     .choice-card:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #111827; }
     .frac-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; font-weight: 900; }
     .frac-line { width: 100%; min-width: 28px; height: 3px; background: currentColor; margin: 3px 0; border-radius: 2px; }
+
+    /* กระดาน 16 ช่อง (6x4) */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(76px, auto));
+      gap: 6px;
+    }
+    .board-tile {
+      border: 3px solid #111827;
+      border-radius: 14px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 3px 0 #111827;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .board-tile.active-tile {
+      transform: scale(1.04);
+      box-shadow: 0 0 0 3px #f97316, 0 5px 0 #111827;
+      z-index: 10;
+    }
+    .board-center {
+      grid-column: 2 / span 4;
+      grid-row: 2 / span 2;
+      border: 4px solid #111827;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 6px 0 #111827;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .token-dot {
+      width: 14px; height: 14px; border-radius: 9999px;
+      border: 2px solid #111827; display: inline-block;
+    }
   </style>
 </head>
 <body>
@@ -79,7 +121,7 @@
         <div class="w-10 h-10 rounded-xl bg-orange-500 border-2 border-amber-300 flex items-center justify-center font-black text-gray-900 text-lg">ป.3</div>
         <div>
           <div class="font-black text-base leading-tight whitespace-nowrap">เกมเศษส่วน ป.3 • โรงเรียนวัดหนองตะเฆ่</div>
-          <div class="text-xs text-amber-300 whitespace-nowrap">ติว NT 5 โหมด • ธีมส้ม-ดำ</div>
+          <div class="text-xs text-amber-300 whitespace-nowrap">ติว NT 6 โหมด • เศรษฐีเศษส่วน</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -113,13 +155,14 @@
             </span>
           </div>
           <button id="btnToggleModes" type="button" aria-expanded="false" class="px-3.5 py-1.5 rounded-xl border-2 border-gray-900 bg-amber-300 hover:bg-amber-400 text-gray-900 font-black text-xs whitespace-nowrap">
-            แสดง 5 ด่าน
+            แสดง 6 ด่าน
           </button>
         </div>
 
         <div id="modeGrid" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-orange-100">
+        <!-- ตั้งค่าจำนวนข้อสำหรับ 5 โหมดแรก -->
+        <div id="normalOptionsBar" class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-orange-100">
           <div class="flex items-center gap-2">
             <span class="font-extrabold text-sm">จำนวนข้อ:</span>
             <button type="button" data-qcount="5" class="qcount-btn px-3.5 py-2 rounded-xl border-2 border-gray-900 font-black">5 ข้อ</button>
@@ -130,9 +173,36 @@
             🚀 เริ่มเกม
           </button>
         </div>
+
+        <!-- ตั้งค่าผู้เล่น 2-4 คน สำหรับโหมดที่ 6 (เศรษฐีเศษส่วน) -->
+        <div id="monopolyOptionsBar" class="hidden pt-2 border-t-2 border-orange-100 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm">จำนวนผู้เล่น:</span>
+              <button type="button" data-pcount="2" class="pcount-btn px-3 py-1.5 rounded-xl border-2 border-gray-900 font-black text-sm">2 คน</button>
+              <button type="button" data-pcount="3" class="pcount-btn px-3 py-1.5 rounded-xl border-2 border-gray-900 font-black text-sm">3 คน</button>
+              <button type="button" data-pcount="4" class="pcount-btn px-3 py-1.5 rounded-xl border-2 border-gray-900 font-black text-sm bg-orange-500 text-white">4 คน</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm">จำนวนรอบ:</span>
+              <select id="monoRoundsSelect" class="h-9 px-2.5 rounded-xl border-2 border-gray-900 font-bold bg-orange-50 text-sm">
+                <option value="1">1 รอบ (จบไว)</option>
+                <option value="2" selected>2 รอบ (กำลังดี)</option>
+                <option value="3">3 รอบ</option>
+              </select>
+            </div>
+          </div>
+          <div id="monoPlayerPickers" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          <div class="flex justify-end">
+            <button id="btnStartMonopoly" type="button" class="px-7 py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg border-3 border-gray-900 shadow-[0_5px_0_#111827]">
+              🎲 เริ่มเศรษฐีเศษส่วน
+            </button>
+          </div>
+        </div>
       </section>
     </main>
 
+    <!-- หน้าเล่น 5 โหมดเดิม -->
     <section id="gameScreen" class="hidden max-w-5xl mx-auto p-4 space-y-3">
       <div class="bg-gray-900 text-white rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-2 border-orange-500">
         <div class="flex items-center gap-2 font-bold text-sm">
@@ -157,10 +227,48 @@
       </div>
     </section>
 
+    <!-- หน้าเล่นโหมดที่ 6: เศรษฐีเศษส่วน -->
+    <section id="monopolyScreen" class="hidden max-w-6xl mx-auto p-3 sm:p-4 space-y-3">
+      <!-- แถบสถานะผู้เล่น 2-4 คน -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="monoPlayersBar" class="flex flex-wrap gap-2"></div>
+        <div class="flex items-center gap-2">
+          <span id="monoTurnBadge" class="px-3 py-1.5 rounded-xl bg-amber-300 border-2 border-gray-900 font-black text-sm">ตาของ: P1</span>
+          <button id="btnMonoReset" type="button" class="px-3 py-1.5 rounded-xl bg-white border-2 border-gray-900 font-extrabold text-xs">รีเซ็ตกระดาน</button>
+          <button id="btnQuitMonopoly" type="button" class="px-3 py-1.5 rounded-xl bg-gray-900 text-white font-extrabold text-xs">กลับเมนู</button>
+        </div>
+      </div>
+
+      <!-- กระดาน 16 ช่อง -->
+      <div id="monoBoard" class="board-grid">
+        <!-- กล่องกลางกระดาน (โชว์รายละเอียดเฉพาะตอนตกช่อง) -->
+        <div class="board-center">
+          <div id="monoCenterTop" class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-orange-100 pb-1.5">
+            <div id="monoActiveTitle" class="font-black text-base sm:text-lg text-gray-900">พร้อมเริ่ม! กดทอยลูกเต๋าได้เลย</div>
+            <span id="monoDiceResult" class="px-2.5 py-0.5 rounded-lg bg-orange-100 border border-gray-900 font-black text-xs text-orange-700">รอบ 1/2</span>
+          </div>
+
+          <div id="monoCenterBody" class="flex-1 flex flex-col items-center justify-center py-2 gap-2 text-center">
+            <div class="text-5xl">🎲</div>
+            <div class="font-bold text-gray-600 text-sm">เมื่อตกช่องใด รายละเอียดและโจทย์จะกางขึ้นตรงนี้</div>
+          </div>
+
+          <div id="monoCenterActions" class="flex flex-wrap items-center justify-center gap-2 pt-2 border-t-2 border-orange-100">
+            <button id="btnRollDice" type="button" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-400 text-gray-900 font-black text-base border-3 border-gray-900 shadow-[0_4px_0_#111827]">
+              🎲 ทอยลูกเต๋า (1–6)
+            </button>
+            <button id="btnMonoSkipTurn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-gray-900 text-white font-black text-sm border-2 border-gray-900">
+              ข้ามตา / ถัดไป →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="resultScreen" class="hidden max-w-2xl mx-auto p-4">
       <div class="bg-white rounded-3xl border-4 border-gray-900 p-6 text-center shadow-[0_8px_0_#111827] space-y-4">
         <h2 class="text-3xl font-black">สรุปผลคะแนน</h2>
-        <div id="resultSummary" class="text-lg font-bold text-gray-700"></div>
+        <div id="resultSummary" class="text-lg font-bold text-gray-700 space-y-1"></div>
         <div class="flex justify-center gap-3">
           <button id="btnPlayAgain" type="button" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-black border-2 border-gray-900">เล่นอีกครั้ง</button>
           <button id="btnBackHome" type="button" class="px-5 py-2.5 rounded-xl bg-gray-900 text-white font-black">กลับหน้าแรก</button>
@@ -169,6 +277,7 @@
     </section>
   </div>
 
+  <!-- Modal วงล้อสุ่มชื่อ -->
   <div id="wheelModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border-4 border-gray-900 max-w-lg w-full p-5 space-y-4 shadow-[0_10px_0_#111827]">
       <div class="flex items-center justify-between">
@@ -195,6 +304,7 @@
     </div>
   </div>
 
+  <!-- ป๊อปอัปผู้โชคดี 5ส -->
   <div id="winnerOverlay" class="hidden fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4">
     <div id="winnerCard" class="winner-comic-stage winner-pop-anim rounded-3xl p-5 text-center max-w-md w-full mx-auto">
       <div class="winner-comic-rays"></div>
@@ -220,6 +330,7 @@
     </div>
   </div>
 
+  <!-- Modal รายชื่อนักเรียน -->
   <div id="studentsModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border-4 border-gray-900 max-w-md w-full p-5 space-y-3">
       <div class="flex items-center justify-between">
@@ -234,10 +345,11 @@
     </div>
   </div>
 
+  <!-- Modal สถิติ -->
   <div id="statsModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border-4 border-gray-900 max-w-2xl w-full p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-xl font-black">📈 สถิติและกราฟเส้น (แยก 5 โหมด)</h3>
+        <h3 class="text-xl font-black">📈 สถิติและกราฟเส้น</h3>
         <button id="btnCloseStats" type="button" class="px-3 py-1 rounded-xl bg-gray-900 text-white font-bold">ปิด</button>
       </div>
       <div id="statsTabs" class="flex flex-wrap gap-1.5"></div>
@@ -276,6 +388,28 @@
       { id: 'compare', name: '3. เครื่องหมาย >, <, =', desc: 'เทียบเศษส่วน 2 จำนวน' },
       { id: 'order', name: '4. เรียงลำดับเศษส่วน', desc: 'น้อย→มาก / มาก→น้อย' },
       { id: 'equiv', name: '5. เศษส่วนที่เท่ากัน', desc: 'เติมตัวเลขในช่องว่าง' },
+      { id: 'monopoly', name: '6. เศรษฐีเศษส่วน', desc: 'กระดาน 16 ช่อง เล่นได้ 2–4 คน' },
+    ];
+
+    const PLAYER_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#facc15'];
+    // ตำแหน่งกรอบ 6x4 (16 ช่องวิ่งตามเข็มนาฬิกา)
+    const MONO_TILES = [
+      { id: 0,  col: 1, row: 1, icon: '🏁', label: 'START',   type: 'start',   bg: 'bg-orange-500 text-white' },
+      { id: 1,  col: 2, row: 1, icon: '🍕', label: 'PICTURE', type: 'quiz',    mode: 'visual',  bg: 'bg-amber-200' },
+      { id: 2,  col: 3, row: 1, icon: '🎉', label: '5S',      type: 'chance',  bg: 'bg-orange-300' },
+      { id: 3,  col: 4, row: 1, icon: '⚖️', label: 'COMPARE', type: 'quiz',    mode: 'compare', bg: 'bg-yellow-100' },
+      { id: 4,  col: 5, row: 1, icon: '📊', label: 'TABLE',   type: 'quiz',    mode: 'table',   bg: 'bg-amber-200' },
+      { id: 5,  col: 6, row: 1, icon: '☕', label: 'REST',    type: 'rest',    bg: 'bg-orange-100' },
+      { id: 6,  col: 6, row: 2, icon: '🔢', label: 'ORDER',   type: 'quiz',    mode: 'order',   bg: 'bg-amber-300' },
+      { id: 7,  col: 6, row: 3, icon: '🎉', label: '5S',      type: 'chance',  bg: 'bg-orange-300' },
+      { id: 8,  col: 6, row: 4, icon: '⚔️', label: 'DUEL',    type: 'duel',    bg: 'bg-rose-400 text-white' },
+      { id: 9,  col: 5, row: 4, icon: '🟰', label: 'EQUIV',   type: 'quiz',    mode: 'equiv',   bg: 'bg-amber-200' },
+      { id: 10, col: 4, row: 4, icon: '🍕', label: 'PICTURE', type: 'quiz',    mode: 'visual',  bg: 'bg-yellow-100' },
+      { id: 11, col: 3, row: 4, icon: '⚖️', label: 'COMPARE', type: 'quiz',    mode: 'compare', bg: 'bg-amber-200' },
+      { id: 12, col: 2, row: 4, icon: '💰', label: 'BANK',    type: 'bank',    bg: 'bg-amber-300' },
+      { id: 13, col: 1, row: 4, icon: '🔢', label: 'ORDER',   type: 'quiz',    mode: 'order',   bg: 'bg-orange-200' },
+      { id: 14, col: 1, row: 3, icon: '🎉', label: '5S',      type: 'chance',  bg: 'bg-orange-300' },
+      { id: 15, col: 1, row: 2, icon: '🟰', label: 'EQUIV',   type: 'quiz',    mode: 'equiv',   bg: 'bg-yellow-100' },
     ];
 
     const storage = {
@@ -297,6 +431,7 @@
       lastWinner: '',
       statsTab: 'visual',
       stats: storage.get('p3_stats', { visual: [], table: [], compare: [], order: [], equiv: [] }),
+      monoStats: storage.get('p3_stats_monopoly', []),
       questions: [],
       qIndex: 0,
       score: 0,
@@ -306,6 +441,13 @@
       timerId: null,
       advanceTimer: null,
       answered: false,
+      // เศรษฐีเศษส่วน
+      monoCount: 4,
+      monoMaxRounds: 2,
+      monoPlayers: [],
+      monoTurnIdx: 0,
+      monoBusy: false,
+      monoLastTile: 0,
     };
     if (!state.students.length) state.students = [...DEFAULT_STUDENTS];
     state.selectedStudent = state.students[0];
@@ -325,6 +467,23 @@
       sel.innerHTML = state.students.map((n) => `<option value="${n}">${n}</option>`).join('');
       if (!state.students.includes(state.selectedStudent)) state.selectedStudent = state.students[0] || '';
       sel.value = state.selectedStudent;
+      renderMonoPlayerPickers();
+    }
+
+    function renderMonoPlayerPickers() {
+      const box = $('monoPlayerPickers');
+      if (!box) return;
+      let html = '';
+      for (let i = 0; i < state.monoCount; i++) {
+        const def = state.students[i % state.students.length] || `ผู้เล่น ${i + 1}`;
+        html += `<div class="flex items-center gap-1.5 bg-orange-50 border-2 border-gray-900 rounded-xl p-1.5">
+          <span class="token-dot shrink-0" style="background:${PLAYER_COLORS[i]}"></span>
+          <select id="monoPick${i}" class="w-full bg-transparent font-bold text-xs outline-none">
+            ${state.students.map((n) => `<option value="${n}" ${n === def ? 'selected' : ''}>${n}</option>`).join('')}
+          </select>
+        </div>`;
+      }
+      box.innerHTML = html;
     }
 
     function syncModeVisibility() {
@@ -338,8 +497,11 @@
       if (grid) grid.classList.toggle('hidden', !state.modesExpanded);
       if (btn) {
         btn.setAttribute('aria-expanded', String(state.modesExpanded));
-        btn.textContent = state.modesExpanded ? 'ซ่อนด่าน' : 'แสดง 5 ด่าน';
+        btn.textContent = state.modesExpanded ? 'ซ่อนด่าน' : 'แสดง 6 ด่าน';
       }
+      const isMono = state.mode === 'monopoly';
+      $('normalOptionsBar').classList.toggle('hidden', isMono);
+      $('monopolyOptionsBar').classList.toggle('hidden', !isMono);
     }
 
     function renderModeGrid() {
@@ -391,7 +553,7 @@
             mode,
             prompt: 'เติมเครื่องหมายเปรียบเทียบเศษส่วน',
             visual: { type: 'compare', a, b },
-            choices: ['>', '<', '='].map((s) => ({ label: `<span class="text-3xl">${s}</span>`, correct: s === sym }))
+            choices: ['>', '<', '='].map((s) => ({ label: `<span class="text-2xl sm:text-3xl">${s}</span>`, correct: s === sym }))
           });
         } else if (mode === 'order') {
           const asc = i % 2 === 0;
@@ -405,7 +567,7 @@
           }
           qs.push({
             mode,
-            prompt: `เรียงลำดับเศษส่วนจาก${asc ? 'น้อยไปมาก' : 'มากไปน้อย'}`,
+            prompt: `เรียงลำดับจาก${asc ? 'น้อยไปมาก' : 'มากไปน้อย'}`,
             visual: { type: 'cards', list: nums.map((n) => [n, d]) },
             choices: shuffle(sets).map((arr) => ({
               label: arr.map((n) => `${n}/${d}`).join(' , '),
@@ -421,21 +583,14 @@
             mode,
             prompt: 'เติมตัวเลขในช่องว่างให้เศษส่วนเท่ากัน',
             visual: { type: 'equiv', a: [baseN, baseD], b: ['?', baseD * k] },
-            choices: shuffle([...opts]).map((v) => ({ label: `<span class="text-3xl">${v}</span>`, correct: v === ans }))
+            choices: shuffle([...opts]).map((v) => ({ label: `<span class="text-2xl sm:text-3xl">${v}</span>`, correct: v === ans }))
           });
         }
       }
       return qs;
     }
 
-    function renderQuestion() {
-      state.answered = false;
-      $('feedbackBanner').textContent = '';
-      const q = state.questions[state.qIndex];
-      $('hudProgress').textContent = `ข้อ ${state.qIndex + 1}/${state.questions.length}`;
-      $('questionPrompt').textContent = q.prompt;
-
-      const vis = $('questionVisual');
+    function renderVisualHtml(q, size = 140) {
       if (q.visual.type === 'circle') {
         const { n, d } = q.visual;
         let paths = '';
@@ -447,22 +602,31 @@
           const large = (2 * Math.PI) / d > Math.PI ? 1 : 0;
           paths += `<path d="M70,70 L${x1},${y1} A62,62 0 ${large},1 ${x2},${y2} Z" fill="${i < n ? '#f97316' : '#fff7ed'}" stroke="#111827" stroke-width="2.5"/>`;
         }
-        vis.innerHTML = `<svg width="140" height="140" viewBox="0 0 140 140">${paths}</svg>`;
-      } else if (q.visual.type === 'table') {
-        vis.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">${q.visual.items.map((it) => `<div class="border-2 border-gray-900 rounded-xl p-2 text-center bg-orange-50"><div class="font-black">${it.name}</div><div class="mt-1">${fracHtml(it.n, it.d)}</div></div>`).join('')}</div>`;
-      } else if (q.visual.type === 'compare') {
-        vis.innerHTML = `<div class="flex items-center gap-6 text-4xl font-black">${fracHtml(...q.visual.a)}<span class="px-4 py-1 rounded-xl border-2 border-dashed border-gray-900">?</span>${fracHtml(...q.visual.b)}</div>`;
-      } else if (q.visual.type === 'cards') {
-        vis.innerHTML = `<div class="flex flex-wrap justify-center gap-3">${q.visual.list.map(([n, d]) => `<div class="px-4 py-2 rounded-2xl border-3 border-gray-900 bg-amber-100 text-2xl">${fracHtml(n, d)}</div>`).join('')}</div>`;
-      } else {
-        vis.innerHTML = `<div class="flex items-center gap-5 text-4xl font-black">${fracHtml(...q.visual.a)}<span>=</span>${fracHtml(...q.visual.b)}</div>`;
+        return `<svg width="${size}" height="${size}" viewBox="0 0 140 140">${paths}</svg>`;
       }
+      if (q.visual.type === 'table') {
+        return `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">${q.visual.items.map((it) => `<div class="border-2 border-gray-900 rounded-xl p-1.5 text-center bg-orange-50 text-xs sm:text-sm"><div class="font-black">${it.name}</div><div class="mt-0.5">${fracHtml(it.n, it.d)}</div></div>`).join('')}</div>`;
+      }
+      if (q.visual.type === 'compare') {
+        return `<div class="flex items-center gap-4 text-3xl font-black">${fracHtml(...q.visual.a)}<span class="px-3 py-0.5 rounded-xl border-2 border-dashed border-gray-900">?</span>${fracHtml(...q.visual.b)}</div>`;
+      }
+      if (q.visual.type === 'cards') {
+        return `<div class="flex flex-wrap justify-center gap-2">${q.visual.list.map(([n, d]) => `<div class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-amber-100 text-lg">${fracHtml(n, d)}</div>`).join('')}</div>`;
+      }
+      return `<div class="flex items-center gap-4 text-3xl font-black">${fracHtml(...q.visual.a)}<span>=</span>${fracHtml(...q.visual.b)}</div>`;
+    }
 
+    function renderQuestion() {
+      state.answered = false;
+      $('feedbackBanner').textContent = '';
+      const q = state.questions[state.qIndex];
+      $('hudProgress').textContent = `ข้อ ${state.qIndex + 1}/${state.questions.length}`;
+      $('questionPrompt').textContent = q.prompt;
+      $('questionVisual').innerHTML = renderVisualHtml(q, 140);
       $('choicesGrid').innerHTML = q.choices.map((c, idx) => `<button type="button" data-correct="${c.correct}" class="choice-card bg-white hover:bg-orange-50 rounded-2xl p-4 flex items-center justify-center gap-3 min-h-[74px] text-xl font-black">
         <span class="w-8 h-8 rounded-lg bg-gray-900 text-amber-300 text-sm flex items-center justify-center shrink-0">${idx + 1}</span>
         <span>${c.label}</span>
       </button>`).join('');
-
       state.qStartTime = performance.now();
     }
 
@@ -483,6 +647,7 @@
       $('hudMode').textContent = MODES.find((m) => m.id === state.mode)?.name || '';
       $('hudScore').textContent = '0 แต้ม';
       $('startScreen').classList.add('hidden');
+      $('monopolyScreen').classList.add('hidden');
       $('resultScreen').classList.add('hidden');
       $('gameScreen').classList.remove('hidden');
       renderQuestion();
@@ -497,6 +662,176 @@
       $('gameScreen').classList.add('hidden');
       $('resultScreen').classList.remove('hidden');
       $('resultSummary').textContent = `${state.selectedStudent} ทำได้ ${state.correctCount}/${state.questions.length} ข้อ • ${state.score} แต้ม • ใช้เวลา ${totalSec} วิ`;
+    }
+
+    /* ============ โหมดที่ 6: เศรษฐีเศษส่วน ============ */
+    function initMonopolyBoardDom() {
+      const board = $('monoBoard');
+      // ลบช่องเก่าก่อนสร้างใหม่
+      board.querySelectorAll('.board-tile').forEach((el) => el.remove());
+      MONO_TILES.forEach((t) => {
+        const div = document.createElement('div');
+        div.id = `monoTile${t.id}`;
+        div.className = `board-tile ${t.bg}`;
+        div.style.gridColumn = String(t.col);
+        div.style.gridRow = String(t.row);
+        div.innerHTML = `
+          <span class="absolute top-1 left-1.5 text-[10px] font-black opacity-70">${t.id + 1}</span>
+          <div class="text-xl sm:text-2xl leading-none">${t.icon}</div>
+          <div class="text-[10px] sm:text-xs font-black tracking-tight mt-0.5">${t.label}</div>
+          <div id="monoTokens${t.id}" class="flex flex-wrap justify-center gap-0.5 mt-1 min-h-[14px]"></div>
+        `;
+        board.appendChild(div);
+      });
+    }
+
+    function renderMonopolyState() {
+      const cur = state.monoPlayers[state.monoTurnIdx];
+      $('monoPlayersBar').innerHTML = state.monoPlayers.map((p, idx) => `
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-gray-900 text-xs sm:text-sm font-black ${idx === state.monoTurnIdx ? 'bg-orange-500 text-white shadow-[0_3px_0_#111827]' : 'bg-white'}">
+          <span class="token-dot" style="background:${p.color}"></span>
+          <span>P${idx + 1}: ${p.name}</span>
+          <span class="px-1.5 py-0.5 rounded-lg bg-black/15">${p.score}</span>
+        </div>
+      `).join('');
+      if (cur) {
+        $('monoTurnBadge').textContent = `ตาของ: P${state.monoTurnIdx + 1} (${cur.name})`;
+      }
+      // อัปเดตหมุดบนแต่ละช่อง
+      MONO_TILES.forEach((t) => {
+        const box = $(`monoTokens${t.id}`);
+        if (box) {
+          box.innerHTML = state.monoPlayers
+            .filter((p) => p.pos === t.id)
+            .map((p) => `<span class="token-dot" style="background:${p.color}" title="${p.name}"></span>`)
+            .join('');
+        }
+        const tileEl = $(`monoTile${t.id}`);
+        if (tileEl) tileEl.classList.toggle('active-tile', cur && cur.pos === t.id);
+      });
+    }
+
+    function startMonopoly() {
+      state.monoMaxRounds = Number($('monoRoundsSelect').value) || 2;
+      state.monoPlayers = [];
+      for (let i = 0; i < state.monoCount; i++) {
+        const sel = $(`monoPick${i}`);
+        state.monoPlayers.push({
+          name: sel ? sel.value : (state.students[i] || `P${i + 1}`),
+          color: PLAYER_COLORS[i],
+          pos: 0,
+          score: 100,
+          laps: 0,
+        });
+      }
+      state.monoTurnIdx = 0;
+      state.monoBusy = false;
+      initMonopolyBoardDom();
+      renderMonopolyState();
+      $('monoActiveTitle').textContent = `พร้อมเริ่ม! ตาของ ${state.monoPlayers[0].name}`;
+      $('monoDiceResult').textContent = `รอบ 1/${state.monoMaxRounds}`;
+      $('monoCenterBody').innerHTML = `<div class="text-5xl">🎲</div><div class="font-bold text-gray-600 text-sm">กดทอยลูกเต๋าเพื่อเดินรอบกระดาน 16 ช่อง</div>`;
+      $('btnRollDice').classList.remove('hidden');
+      $('btnMonoSkipTurn').classList.add('hidden');
+      $('startScreen').classList.add('hidden');
+      $('gameScreen').classList.add('hidden');
+      $('resultScreen').classList.add('hidden');
+      $('monopolyScreen').classList.remove('hidden');
+    }
+
+    function nextMonopolyTurn() {
+      // เช็กจบเกมเมื่อทุกคนครบรอบ
+      const allDone = state.monoPlayers.every((p) => p.laps >= state.monoMaxRounds);
+      if (allDone) {
+        const ranked = [...state.monoPlayers].sort((a, b) => b.score - a.score);
+        state.monoStats = [...state.monoStats, { student: ranked[0].name, score: ranked[0].score }].slice(-20);
+        storage.set('p3_stats_monopoly', state.monoStats);
+        $('monopolyScreen').classList.add('hidden');
+        $('resultScreen').classList.remove('hidden');
+        $('resultSummary').innerHTML = `<div class="font-black text-2xl text-orange-600 mb-2">🏆 แชมป์: ${ranked[0].name} (${ranked[0].score} แต้ม)</div>` +
+          ranked.map((p, i) => `<div>อันดับ ${i + 1}: ${p.name} — ${p.score} แต้ม</div>`).join('');
+        return;
+      }
+      state.monoTurnIdx = (state.monoTurnIdx + 1) % state.monoPlayers.length;
+      const cur = state.monoPlayers[state.monoTurnIdx];
+      state.monoBusy = false;
+      renderMonopolyState();
+      $('monoActiveTitle').textContent = `ตาของ P${state.monoTurnIdx + 1}: ${cur.name}`;
+      $('monoDiceResult').textContent = `รอบ ${Math.min(state.monoMaxRounds, cur.laps + 1)}/${state.monoMaxRounds}`;
+      $('monoCenterBody').innerHTML = `<div class="text-5xl">🎲</div><div class="font-bold text-gray-600 text-sm">กดทอยลูกเต๋าเพื่อเดิน!</div>`;
+      $('btnRollDice').classList.remove('hidden');
+      $('btnMonoSkipTurn').classList.add('hidden');
+    }
+
+    function rollMonopolyDice() {
+      if (state.monoBusy) return;
+      state.monoBusy = true;
+      const cur = state.monoPlayers[state.monoTurnIdx];
+      const dice = randInt(1, 6);
+      const oldPos = cur.pos;
+      const newPos = (oldPos + dice) % MONO_TILES.length;
+      if (oldPos + dice >= MONO_TILES.length) {
+        cur.laps += 1;
+        cur.score += 100;
+      }
+      cur.pos = newPos;
+      renderMonopolyState();
+      $('btnRollDice').classList.add('hidden');
+      $('btnMonoSkipTurn').classList.remove('hidden');
+      $('monoDiceResult').textContent = `ทอยได้ ${dice} (ช่อง ${newPos + 1})`;
+
+      const tile = MONO_TILES[newPos];
+      if (tile.type === 'quiz' || tile.type === 'duel') {
+        const qMode = tile.type === 'duel' ? ['visual','compare','equiv'][randInt(0,2)] : tile.mode;
+        const q = buildQuestions(qMode, 1)[0];
+        const pts = tile.type === 'duel' ? 200 : 150;
+        $('monoActiveTitle').textContent = `ช่อง ${newPos + 1}: ${tile.label} (+${pts} แต้ม)`;
+        $('monoCenterBody').innerHTML = `
+          <div class="font-black text-sm sm:text-base">${q.prompt}</div>
+          <div class="flex justify-center">${renderVisualHtml(q, 100)}</div>
+          <div class="grid grid-cols-2 gap-2 w-full max-w-md mx-auto">
+            ${q.choices.map((c, idx) => `<button type="button" data-mcorrect="${c.correct}" class="mono-choice choice-card bg-white hover:bg-orange-50 rounded-xl px-2 py-2 text-sm sm:text-base font-black flex items-center justify-center gap-1.5">
+              <span class="w-5 h-5 rounded bg-gray-900 text-amber-300 text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span>${c.label}</span>
+            </button>`).join('')}
+          </div>
+          <div id="monoFeedback" class="font-black text-sm min-h-[20px]"></div>
+        `;
+        $('monoCenterBody').querySelectorAll('.mono-choice').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            $('monoCenterBody').querySelectorAll('.mono-choice').forEach((b) => { b.disabled = true; });
+            const ok = btn.dataset.mcorrect === 'true';
+            if (ok) {
+              btn.classList.add('bg-emerald-400');
+              cur.score += pts;
+              $('monoFeedback').textContent = `ถูกต้อง! ${cur.name} รับ +${pts} แต้ม`;
+              $('monoFeedback').className = 'font-black text-sm text-emerald-600';
+            } else {
+              btn.classList.add('bg-rose-400');
+              cur.score = Math.max(0, cur.score - 50);
+              $('monoCenterBody').querySelector('.mono-choice[data-mcorrect="true"]')?.classList.add('bg-emerald-200');
+              $('monoFeedback').textContent = `ยังไม่ถูก! เสีย -50 แต้ม`;
+              $('monoFeedback').className = 'font-black text-sm text-rose-600';
+            }
+            renderMonopolyState();
+          });
+        });
+      } else if (tile.type === 'chance') {
+        const bonus = [100, 150, 50][randInt(0, 2)];
+        cur.score += bonus;
+        renderMonopolyState();
+        $('monoActiveTitle').textContent = `ช่อง ${newPos + 1}: ลุ้นดวง 5ส!`;
+        $('monoCenterBody').innerHTML = `<div class="text-4xl">🎉</div><div class="font-black text-lg text-orange-600">${cur.name} ดวงดีรับโบนัส +${bonus} แต้ม!</div><div class="text-xs font-bold text-gray-500">กดปุ่ม "ข้ามตา / ถัดไป" เมื่อพร้อม</div>`;
+        showWinnerPopup(cur.name);
+      } else if (tile.type === 'bank') {
+        cur.score += 120;
+        renderMonopolyState();
+        $('monoActiveTitle').textContent = `ช่อง ${newPos + 1}: ธนาคารดาว!`;
+        $('monoCenterBody').innerHTML = `<div class="text-4xl">💰</div><div class="font-black text-lg text-amber-600">รับโบนัสจากธนาคาร +120 แต้ม!</div>`;
+      } else {
+        $('monoActiveTitle').textContent = `ช่อง ${newPos + 1}: ${tile.label}`;
+        $('monoCenterBody').innerHTML = `<div class="text-4xl">${tile.icon}</div><div class="font-black text-base text-gray-700">${tile.type === 'start' ? 'ผ่านจุดเริ่มต้น +100 แต้ม!' : 'จุดพักผ่อน สบายๆ ไม่เสียแต้ม'}</div>`;
+      }
     }
 
     function activeWheelList() {
@@ -586,7 +921,7 @@
 
     function renderStatsModal() {
       $('statsTabs').innerHTML = MODES.map((m) => `<button type="button" data-stab="${m.id}" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 text-xs font-black ${state.statsTab === m.id ? 'bg-orange-500 text-white' : 'bg-white'}">${m.name}</button>`).join('');
-      const rows = state.stats[state.statsTab] || [];
+      const rows = state.statsTab === 'monopoly' ? state.monoStats : (state.stats[state.statsTab] || []);
       const svg = $('statsLineSvg');
       if (!rows.length) {
         svg.innerHTML = `<text x="300" y="115" text-anchor="middle" font-size="18" font-weight="800" fill="#6b7280">ยังไม่มีสถิติของโหมดนี้</text>`;
@@ -652,12 +987,31 @@
         b.classList.add('bg-orange-500', 'text-white');
       }));
 
+      document.querySelectorAll('.pcount-btn').forEach((b) => b.addEventListener('click', () => {
+        state.monoCount = Number(b.dataset.pcount);
+        document.querySelectorAll('.pcount-btn').forEach((x) => x.classList.remove('bg-orange-500', 'text-white'));
+        b.classList.add('bg-orange-500', 'text-white');
+        renderMonoPlayerPickers();
+      }));
+
       $('btnStartGame').addEventListener('click', startGame);
+      $('btnStartMonopoly').addEventListener('click', startMonopoly);
+      $('btnRollDice').addEventListener('click', rollMonopolyDice);
+      $('btnMonoSkipTurn').addEventListener('click', nextMonopolyTurn);
+      $('btnMonoReset').addEventListener('click', startMonopoly);
+      $('btnQuitMonopoly').addEventListener('click', () => {
+        $('monopolyScreen').classList.add('hidden');
+        $('startScreen').classList.remove('hidden');
+      });
+
       $('btnQuitGame').addEventListener('click', () => {
         clearInterval(state.timerId); clearTimeout(state.advanceTimer);
         $('gameScreen').classList.add('hidden'); $('startScreen').classList.remove('hidden');
       });
-      $('btnPlayAgain').addEventListener('click', startGame);
+      $('btnPlayAgain').addEventListener('click', () => {
+        if (state.mode === 'monopoly') startMonopoly();
+        else startGame();
+      });
       $('btnBackHome').addEventListener('click', () => { $('resultScreen').classList.add('hidden'); $('startScreen').classList.remove('hidden'); });
 
       $('choicesGrid').addEventListener('click', (e) => {
@@ -724,7 +1078,11 @@
       $('btnOpenStats').addEventListener('click', () => { renderStatsModal(); $('statsModal').classList.remove('hidden'); });
       $('btnCloseStats').addEventListener('click', () => $('statsModal').classList.add('hidden'));
       $('statsTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-stab]'); if (!b) return; state.statsTab = b.dataset.stab; renderStatsModal(); });
-      $('btnClearModeStats').addEventListener('click', () => { state.stats[state.statsTab] = []; storage.set('p3_stats', state.stats); renderStatsModal(); });
+      $('btnClearModeStats').addEventListener('click', () => {
+        if (state.statsTab === 'monopoly') { state.monoStats = []; storage.set('p3_stats_monopoly', []); }
+        else { state.stats[state.statsTab] = []; storage.set('p3_stats', state.stats); }
+        renderStatsModal();
+      });
     }
 
     storage.set('p3_modes_expanded', false);
