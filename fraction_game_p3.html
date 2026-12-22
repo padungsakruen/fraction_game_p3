@@ -642,8 +642,7 @@
         const btn = e.target.closest('[data-mode]');
         if (!btn) return;
         state.mode = btn.dataset.mode;
-        state.modesExpanded = false;
-        storage.set('p3_modes_expanded', false);
+        storage.set('p3_modes_expanded', state.modesExpanded);
         renderModeGrid();
       });
 
