@@ -118,7 +118,7 @@
             </span>
           </div>
           <button id="btnToggleModes" type="button" aria-expanded="false" class="px-3.5 py-1.5 rounded-xl border-2 border-gray-900 bg-amber-300 hover:bg-amber-400 text-gray-900 font-black text-xs whitespace-nowrap">
-            แสดง 5 ด่าน
+            เศษส่วน
           </button>
         </div>
 
@@ -347,7 +347,7 @@
       if (grid) grid.classList.toggle('hidden', !state.modesExpanded);
       if (btn) {
         btn.setAttribute('aria-expanded', String(state.modesExpanded));
-        btn.textContent = state.modesExpanded ? 'ซ่อนด่าน' : 'แสดง 5 ด่าน';
+        btn.textContent = state.modesExpanded ? 'เศษส่วน' : 'แสดง 5 ด่าน';
       }
     }
 
